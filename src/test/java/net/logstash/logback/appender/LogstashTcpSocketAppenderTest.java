@@ -623,9 +623,11 @@ public class LogstashTcpSocketAppenderTest extends AbstractLogbackTest {
         appender.start();
         verify(encoder).start();
 
-        // Wait for a bit more than 2 keep alive messages then make sure we got the expected content
-        Thread.sleep(250);
-        assertThat(bos.toByteArray()).containsExactly(expectedKeepAlivesBytes);
+        // Wait until at least 2 keep alive messages have been written (on a busy machine the scheduler
+        // may need more than 2 * 100ms), then make sure the stream starts with the expected content
+        await().atMost(VERIFICATION_TIMEOUT, TimeUnit.MILLISECONDS)
+            .until(() -> bos.size() >= expectedKeepAlivesBytes.length);
+        assertThat(bos.toByteArray()).startsWith(expectedKeepAlivesBytes);
     }
 
     
