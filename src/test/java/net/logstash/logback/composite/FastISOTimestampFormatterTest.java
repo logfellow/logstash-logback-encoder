@@ -250,8 +250,12 @@ public class FastISOTimestampFormatterTest {
             }
         };
 
-        // Registering the ZoneRulesProvider is the key to ZoneId using it
-        ZoneRulesProvider.registerProvider(customProvider);
+        // Registering the ZoneRulesProvider is the key to ZoneId using it.
+        // A provider cannot be unregistered and a zone id can be registered only once per JVM, so when this test runs
+        // again in the same JVM, keep the zone registered by the earlier run (its rules are built the same way).
+        if (!ZoneId.getAvailableZoneIds().contains(customZoneId)) {
+            ZoneRulesProvider.registerProvider(customProvider);
+        }
         
         
         
