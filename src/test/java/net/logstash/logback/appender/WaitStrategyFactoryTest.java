@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.lang.reflect.Field;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 import com.lmax.disruptor.BlockingWaitStrategy;
@@ -64,6 +65,12 @@ public class WaitStrategyFactoryTest {
         assertThat(WaitStrategyFactory.createWaitStrategyFromString(" busySpin ")).isInstanceOf(BusySpinWaitStrategy.class);
         assertThat(WaitStrategyFactory.createWaitStrategyFromString(" BusySpin ")).isInstanceOf(BusySpinWaitStrategy.class);
         assertThat(WaitStrategyFactory.createWaitStrategyFromString(" BUSYSPIN ")).isInstanceOf(BusySpinWaitStrategy.class);
+    }
+
+    @Test
+    public void testCreateBusySpin_withTurkishDefaultLocale() {
+        withTurkishDefaultLocale(() ->
+            assertThat(WaitStrategyFactory.createWaitStrategyFromString("BUSYSPIN")).isInstanceOf(BusySpinWaitStrategy.class));
     }
 
     @Test
@@ -200,6 +207,15 @@ public class WaitStrategyFactoryTest {
     }
 
     @Test
+    public void testCreateTimeoutBlocking_timeUnitWithTurkishDefaultLocale() {
+        withTurkishDefaultLocale(() -> {
+            WaitStrategy waitStrategy = WaitStrategyFactory.createWaitStrategyFromString("timeoutBlocking{1,minutes}");
+
+            assertThat((long) getFieldValue(waitStrategy, TimeoutBlockingWaitStrategy.class, "timeoutInNanos")).isEqualTo(TimeUnit.MINUTES.toNanos(1));
+        });
+    }
+
+    @Test
     public void testCreateTimeoutBlocking_noParams() {
         assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> {
             WaitStrategyFactory.createWaitStrategyFromString("timeoutBlocking");
@@ -268,6 +284,20 @@ public class WaitStrategyFactoryTest {
         });
     }
     
+    /**
+     * Runs the assertion with the JVM default locale set to Turkish, then restores the previous default.
+     * In Turkish, "i" upper-cases to a dotted capital and "I" lower-cases to a dotless small letter.
+     */
+    private static void withTurkishDefaultLocale(Runnable assertion) {
+        Locale defaultLocale = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            assertion.run();
+        } finally {
+            Locale.setDefault(defaultLocale);
+        }
+    }
+
     @SuppressWarnings("unchecked")
     private <T> T getFieldValue(Object object, Class<?> clazz, String fieldName) {
         try {
