@@ -17,6 +17,7 @@ package net.logstash.logback.appender;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 import com.lmax.disruptor.BlockingWaitStrategy;
@@ -74,7 +75,7 @@ public class WaitStrategyFactory {
         if (waitStrategyType == null) {
             return null;
         }
-        waitStrategyType = waitStrategyType.trim().toLowerCase();
+        waitStrategyType = waitStrategyType.trim().toLowerCase(Locale.ROOT);
         if (waitStrategyType.isEmpty()) {
             return null;
         }
@@ -151,7 +152,7 @@ public class WaitStrategyFactory {
             } else if (Long.class.equals(paramTypes[i])) {
                 params.add(Long.valueOf(paramString));
             } else if (TimeUnit.class.equals(paramTypes[i])) {
-                params.add(TimeUnit.valueOf(paramString.toUpperCase()));
+                params.add(TimeUnit.valueOf(paramString.toUpperCase(Locale.ROOT)));
             } else if (WaitStrategy.class.equals(paramTypes[i])) {
                 params.add(createWaitStrategyFromString(paramString));
             } else {
