@@ -2533,26 +2533,33 @@ which may be required for the log pipeline you are using, such as:
 * If you are using other syslog destinations, you might need to add the standard syslog headers.
 * If you are using Loggly, you might need to add your customer token.
 
-For example, to add standard syslog headers for syslog over UDP, configure the following:
+For syslog over UDP, explicitly set the appender's layout to `LogstashLayout` to format the event as JSON.
+The nested `PatternLayout` writes the header before the JSON object.
+Register `%syslogStart` with a `conversionRule` so Logback can format the facility, timestamp and hostname.
 
 ```xml
 <configuration>
-    <conversionRule conversionWord="syslogStart" converterClass="ch.qos.logback.classic.pattern.SyslogStartConverter"/>
+    <conversionRule conversionWord="syslogStart" class="ch.qos.logback.classic.pattern.SyslogStartConverter"/>
 
     <appender name="stash" class="net.logstash.logback.appender.LogstashUdpSocketAppender">
         <host>MyAwesomeSyslogServer</host>
         <!-- port is optional (default value shown) -->
         <port>514</port>
-        <layout>
+        <layout class="net.logstash.logback.layout.LogstashLayout">
             <prefix class="ch.qos.logback.classic.PatternLayout">
                 <pattern>%syslogStart{USER}</pattern>
             </prefix>
         </layout>
     </appender>
 
-    ...
+    <root level="INFO">
+        <appender-ref ref="stash" />
+    </root>
 </configuration>
 ```
+
+On Logback versions before 1.5.7, use `converterClass` in place of `class` on `<conversionRule>`.
+If the receiver expects a CEE marker after the header, use `<pattern>%syslogStart{USER}@cee:</pattern>`.
 
 When using the `LogstashEncoder`, `LogstashAccessEncoder` or a composite encoder, the prefix is an `Encoder`, not a `Layout`, so you will need to wrap the prefix `PatternLayout` in a `LayoutWrappingEncoder` like this:
 
