@@ -15,7 +15,13 @@
  */
 package net.logstash.logback.composite.accessevent;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
+
+import java.io.StringWriter;
 
 import ch.qos.logback.access.common.spi.IAccessEvent;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +32,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.json.JsonMapper;
 
 @ExtendWith(MockitoExtension.class)
 public class AccessEventNestedJsonProviderTest {
@@ -59,6 +66,25 @@ public class AccessEventNestedJsonProviderTest {
         inOrder.verify(generator).writeObjectPropertyStart("newFieldName");
         inOrder.verify(providers).writeTo(generator, event);
         inOrder.verify(generator).writeEndObject();
+    }
+
+    @Test
+    public void omitIfEmptyRecognizesNumericPropertyIds() {
+        provider.setOmitIfEmpty(true);
+        provider.setFieldName("access");
+        doAnswer(invocation -> {
+            JsonGenerator output = invocation.getArgument(0);
+            output.writePropertyId(7).writeString("value");
+            return null;
+        }).when(providers).writeTo(any(), same(event));
+
+        StringWriter writer = new StringWriter();
+        try (JsonGenerator output = JsonMapper.builder().build().createGenerator(writer)) {
+            output.writeStartObject();
+            provider.writeTo(output, event);
+            output.writeEndObject();
+        }
+        assertThat(writer).hasToString("{\"access\":{\"7\":\"value\"}}");
     }
 
 }
