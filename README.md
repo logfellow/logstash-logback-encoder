@@ -2667,6 +2667,7 @@ The provider name is the xml element name to use when configuring.
         <ul>
           <li><tt>fieldName</tt> - Output field name</li>
           <li><tt>providers</tt> - The providers that should populate the nested object.</li>
+          <li><tt>omitIfEmpty</tt> - Omit the nested object when its providers write no fields (default <tt>false</tt>).</li>
         </ul>
       </td>
     </tr>
@@ -3082,6 +3083,10 @@ The provider name is the xml element name to use when configuring. Each provider
 ### Nested JSON Provider
 
 Use the `nestedField` provider to create a sub-object in the JSON event output.
+
+By default, the nested object appears as `{}` when its providers write no fields.
+Set `<omitIfEmpty>true</omitIfEmpty>` inside `<nestedField>` to omit it in that case.
+Fields with a `null` value or an empty object still count as fields.
 
 For example...
 
